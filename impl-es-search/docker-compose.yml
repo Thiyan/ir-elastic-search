@@ -1,0 +1,76 @@
+x-app-env: &app-env
+  ES_URL: http://elasticsearch:9200
+  ES_USER: elastic
+  ES_PASSWORD: ${ELASTIC_PASSWORD:-changeme_elastic}
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    # Fixed hostname that always resolves inside the container
+    # (Elasticsearch refuses to start if it can't look up its own hostname)
+    hostname: elasticsearch
+    extra_hosts:
+      - "elasticsearch:127.0.0.1"
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-changeme_elastic}
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'curl -s -u elastic:$${ELASTIC_PASSWORD} http://localhost:9200/_cluster/health | grep -qE ''"status":"(green|yellow)"''',
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+
+  # One-shot job: creates the index and loads the documents, then exits
+  indexer:
+    build: .
+    command: ["python", "-m", "app.indexing"]
+    environment:
+      <<: *app-env
+      DATA_FILE: /data/all_documents.json
+    volumes:
+      - ../impl-collect-docs/output:/data:ro # written by collect_articles.py
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    environment: *app-env
+    ports:
+      - "8000:8000"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  ui:
+    build: .
+    command:
+      [
+        "streamlit",
+        "run",
+        "ui/streamlit_app.py",
+        "--server.address=0.0.0.0",
+        "--server.port=8501",
+        "--server.headless=true",
+      ]
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  esdata:

@@ -8,7 +8,7 @@ ES_PASSWORD = os.getenv("ES_PASSWORD", "YTtJ-5rK=Qzy1WQlWbrA")
 
 # --- Index ---
 INDEX_NAME = "my-index"
-DATA_FILE = "all_documents.json"
+DATA_FILE = os.getenv("DATA_FILE", "all_documents.json")
 NUMBER_OF_SHARDS = 3
 NUMBER_OF_REPLICAS = 2
 ANALYZER = "english"
