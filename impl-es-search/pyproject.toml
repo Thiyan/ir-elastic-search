@@ -1,0 +1,13 @@
+[project]
+name = "es-search-poc"
+version = "0.1.0"
+description = "Elasticsearch search POC with selectable ranking models"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "elasticsearch>=8,<9",
+    "fastapi[standard]",
+    "requests>=2.34.2",
+    "streamlit>=1.65.0",
+    "uvicorn",
+]
