@@ -1,0 +1,5 @@
+# Dependencies for this run (json, time and pathlib are built into Python)
+# Usage: uv run --python 3.12 --with-requirements requirements-run.txt your_script.py
+requests>=2.32
+trafilatura>=2.0
+elasticsearch>=8,<9
