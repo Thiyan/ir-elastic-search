@@ -4,6 +4,9 @@ collect_articles.py
 Downloads the news / blog articles for the Elasticsearch exercise
 ("climate change and bikeability") and saves them as JSON.
 
+The URLs are read from a text file (default: urls.txt next to this script),
+one URL per line. Blank lines and lines starting with # are ignored.
+
 All generated files go into ONE output directory (default: ./output next to
 this script), so the whole folder can be ignored by git with a single line
 in .gitignore:
@@ -24,6 +27,7 @@ Setup (once):
 Run:
   python collect_articles.py                      # writes to ./output
   python collect_articles.py --output-dir data    # writes to ./data instead
+  python collect_articles.py --urls-file my_urls.txt   # use another URL list
   COLLECT_OUTPUT_DIR=/tmp/articles python collect_articles.py
 """
 
@@ -44,40 +48,12 @@ import trafilatura
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_OUTPUT_DIR = SCRIPT_DIR / "output"     # add "output/" to .gitignore
 OUTPUT_DIR_ENV_VAR = "COLLECT_OUTPUT_DIR"      # optional override via environment
+DEFAULT_URLS_FILE = SCRIPT_DIR / "urls.txt"    # one URL per line, # for comments
 
 INDEX_NAME = "climate_bike"   # Elasticsearch index name used in bulk.ndjson
 MAX_CHARS = None              # e.g. 3000 to keep texts short; None = full text
 DELAY_SECONDS = 1             # pause between downloads (be polite to the sites)
 
-URLS = [
-    # --- Emissions studies ---
-    "https://www.ox.ac.uk/news/2021-02-02-get-your-bike-study-shows-walking-cycling-and-e-biking-make-significant-impact",
-    "https://www.imperial.ac.uk/news/214235/ditching-walking-biking-just-week-cuts/",
-    "https://www.creds.ac.uk/cycling-is-ten-times-more-important-than-electric-cars-for-reaching-net-zero-cities/",
-    "https://road.cc/content/news/cycling-could-save-million-tonnes-emissions-311735",
-    "https://www.bikeradar.com/features/cycling-environmental-impact/",
-    "https://nyc.streetsblog.org/2015/11/18/how-much-can-bicycling-help-fight-climate-change-a-lot-if-cities-try",
-    # --- Infrastructure & bikeability ---
-    "https://www.bikeradar.com/news/climate-change-can-be-slowed-by-building-more-cycle-paths",
-    "https://fiafoundation.org/news/protected-bike-lane-networks-save-money-and-protect-planet-new-study-shows",
-    "https://giscienceblog.uni-heidelberg.de/?p=19573",
-    "https://news.climate.columbia.edu/2019/10/02/sustainability-indicator-bicycling/",
-    "https://newsroom.ucla.edu/releases/active-travel-study-identifies-pathways-for-designing-walking-and-cycling-friendly-cities",
-    "https://www.scientificamerican.com/article/global-study-reveals-best-cities-for-walking-and-cycling/",
-    "https://www.weforum.org/stories/urban-transformation/designing-cities-health-people-planet-urban-infrastructure/",
-    "https://climate.uchicago.edu/?p=14086",
-    # --- Bike sharing & e-bikes ---
-    "https://www.sfu.ca/sfunews/stories/2026/09/_bike-sharing-can-make-big-dent-in-tailpipe-emissions--sfu-study.html",
-    "https://www.axios.com/2021/10/06/bike-sharing-citibike-new-york-climate-change",
-    "https://usa.streetsblog.org/2021/09/30/opinion-e-bikes-could-become-a-weapon-against-climate-change",
-    # --- Heat & climate impacts on cycling ---
-    "https://road.cc/news/urgent-need-for-stronger-action-extreme-heatwaves-prompt-fresh-calls-for-uk-government-to-prioritise-cycling-for-short-journeys",
-    "https://www.cityam.com/londons-heatwave-is-a-boon-for-lime-bikes/",
-    "https://www.downtoearth.org.in/climate-change/a-european-heatwave-that-felt-like-home",
-    # --- Optional extras: swap in for any link that fails ---
-    # "https://utopia.de/ratgeber/klimaschutz-durch-radverkehr_140696/",   # German
-    # "https://www.bike-magazin.de/en/components/battery-or-chargers/e-bike-batteries-and-motors-in-hot-weather-what-e-bike-riders-need-to-bear-in-mind-in-the-height-of-summer/",  # bikes only, no climate
-]
 
 BROWSER_HEADERS = {
     "User-Agent": (
@@ -102,11 +78,33 @@ def parse_args():
              f"or ${OUTPUT_DIR_ENV_VAR} if set)",
     )
     parser.add_argument(
+        "--urls-file",
+        type=Path,
+        default=DEFAULT_URLS_FILE,
+        help=f"text file with one URL per line; blank lines and # comments are ignored "
+             f"(default: {DEFAULT_URLS_FILE})",
+    )
+    parser.add_argument(
         "--clean",
         action="store_true",
         help="delete the output directory before running (removes stale docXX.json files)",
     )
     return parser.parse_args()
+
+
+def read_urls(path):
+    """Read URLs from a text file: one per line, skipping blank lines and # comments."""
+    if not path.is_file():
+        raise SystemExit(f"URL file not found: {path}")
+    urls = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        urls.append(line.split()[0])   # ignore anything after the URL on the same line
+    if not urls:
+        raise SystemExit(f"No URLs found in {path}")
+    return urls
 
 
 def write_json(path, data, **kwargs):
@@ -172,6 +170,9 @@ def main():
     if args.clean and output_dir.exists():
         shutil.rmtree(output_dir)
 
+    urls = read_urls(args.urls_file.expanduser().resolve())
+    print(f"Read {len(urls)} URLs from {args.urls_file}")
+
     docs_dir = output_dir / "docs"
     docs_dir.mkdir(parents=True, exist_ok=True)
     print(f"Writing output to {output_dir}\n")
@@ -179,8 +180,8 @@ def main():
     documents = []
     failed = []
 
-    for number, url in enumerate(URLS, start=1):
-        print(f"[{number:02d}/{len(URLS)}] {url}")
+    for number, url in enumerate(urls, start=1):
+        print(f"[{number:02d}/{len(urls)}] {url}")
         html = download(url)
         doc = extract(html, url) if html else None
 
@@ -197,7 +198,7 @@ def main():
         print(f"    -> saved {file_path.name}: \"{doc['title'][:60]}\" ({doc['date'] or 'no date'}, "
               f"{len(doc['text'])} chars)")
 
-        if number < len(URLS):
+        if number < len(urls):
             time.sleep(DELAY_SECONDS)
 
     # All documents in one file
