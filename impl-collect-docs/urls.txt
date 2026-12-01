@@ -12,11 +12,13 @@ https://nyc.streetsblog.org/2015/11/18/how-much-can-bicycling-help-fight-climate
 # --- Infrastructure & bikeability ---
 https://www.bikeradar.com/news/climate-change-can-be-slowed-by-building-more-cycle-paths
 https://fiafoundation.org/news/protected-bike-lane-networks-save-money-and-protect-planet-new-study-shows
-https://giscienceblog.uni-heidelberg.de/?p=19573
+# https://giscienceblog.uni-heidelberg.de/?p=19573
+https://www.bike-magazin.de/en/components/battery-or-chargers/e-bike-batteries-and-motors-in-hot-weather-what-e-bike-riders-need-to-bear-in-mind-in-the-height-of-summer/
 https://news.climate.columbia.edu/2019/10/02/sustainability-indicator-bicycling/
 https://newsroom.ucla.edu/releases/active-travel-study-identifies-pathways-for-designing-walking-and-cycling-friendly-cities
 https://www.scientificamerican.com/article/global-study-reveals-best-cities-for-walking-and-cycling/
-https://www.weforum.org/stories/urban-transformation/designing-cities-health-people-planet-urban-infrastructure/
+# https://www.weforum.org/stories/urban-transformation/designing-cities-health-people-planet-urban-infrastructure/
+https://www.ecf.com/en/news/can-cycling-reduce-environmental-inequalities-in-the-world-/
 https://climate.uchicago.edu/?p=14086
 
 # --- Bike sharing & e-bikes ---
